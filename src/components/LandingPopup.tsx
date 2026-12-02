@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import { useIsClient } from "@/lib/use-is-client";
 import { sanitizeHtml } from "@/lib/sanitize";
 
@@ -114,24 +113,14 @@ export default function LandingPopup() {
               popup.link_url ? (
                 <a href={popup.link_url} target="_blank" rel="noopener noreferrer">
                   <div className="relative w-full aspect-[4/5]">
-                    <Image
-                      src={popup.image_url}
-                      alt={popup.title}
-                      fill
-                      className="object-cover"
-                      sizes={`${POPUP_WIDTH}px`}
-                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+<img src={popup.image_url} alt={popup.title} className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
                   </div>
                 </a>
               ) : (
                 <div className="relative w-full aspect-[4/5]">
-                  <Image
-                    src={popup.image_url}
-                    alt={popup.title}
-                    fill
-                    className="object-cover"
-                    sizes={`${POPUP_WIDTH}px`}
-                  />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+<img src={popup.image_url} alt={popup.title} className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
                 </div>
               )
             )}

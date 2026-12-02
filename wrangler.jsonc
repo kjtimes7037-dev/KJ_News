@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "kj-news",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "23d81b7d-d9c4-4380-991b-e73e88812bb0",
       "migrations_dir": "migrations"
     }
   ],

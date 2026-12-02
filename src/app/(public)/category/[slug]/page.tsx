@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import {
   getCategoryBySlug,
@@ -215,12 +214,12 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                   </div>
                   {hasImage(article.thumbnailUrl) && (
                     <div className="flex-shrink-0 relative w-24 h-18 md:w-36 md:h-24 rounded-lg overflow-hidden">
-                      <Image
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
                         src={article.thumbnailUrl}
                         alt={article.title}
-                        fill
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
-                        sizes="(max-width: 768px) 96px, 144px"
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
                       />
                     </div>
                   )}

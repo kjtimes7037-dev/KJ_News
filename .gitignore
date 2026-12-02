@@ -46,3 +46,6 @@ next-env.d.ts
 .open-next
 .wrangler
 .dev.vars
+
+# 로컬 전용 자격 증명
+.admin-credentials.txt
