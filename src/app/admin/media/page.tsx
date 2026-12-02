@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { useState, useEffect, useCallback } from "react";
 import { useToast } from "@/contexts/ToastContext";
 import ConfirmDialog from "@/components/admin/ConfirmDialog";
 
@@ -17,7 +16,6 @@ interface MediaItem {
 }
 
 export default function MediaPage() {
-  const supabase = useMemo(() => createClient(), []);
   const { toast } = useToast();
   const [items, setItems] = useState<MediaItem[]>([]);
   const [page, setPage] = useState(0);
@@ -27,39 +25,36 @@ export default function MediaPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.storage.from(BUCKET).list(FOLDER, {
-      limit: PER_PAGE,
-      offset: page * PER_PAGE,
-      sortBy: { column: "created_at", order: "desc" },
-    });
-    if (error) {
+    try {
+      const res = await fetch(
+        `/api/admin/storage?folder=${FOLDER}&limit=${PER_PAGE}&offset=${page * PER_PAGE}`,
+      );
+      if (!res.ok) throw new Error(String(res.status));
+      const json = (await res.json()) as {
+        files: { name: string; url: string; size: number; createdAt: string | null }[];
+      };
+      setHasMore(json.files.length === PER_PAGE);
+      setItems(json.files);
+    } catch {
       toast("미디어 목록을 불러오지 못했습니다.", "error");
-      setLoading(false);
-      return;
     }
-    const files = (data || []).filter((f) => f.id !== null); // skip sub-folders
-    setHasMore(files.length === PER_PAGE);
-    setItems(
-      files.map((f) => ({
-        name: f.name,
-        url: supabase.storage.from(BUCKET).getPublicUrl(`${FOLDER}/${f.name}`).data.publicUrl,
-        size: (f.metadata?.size as number) ?? 0,
-        createdAt: (f.created_at as string) ?? null,
-      }))
-    );
     setLoading(false);
-  }, [supabase, page, toast]);
+  }, [page, toast]);
 
   // load() sets a loading flag then fetches; safe data-fetch-on-mount pattern.
-  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load(); }, [load]);
 
   async function confirmDelete() {
     if (!deleteTarget) return;
-    const { error } = await supabase.storage.from(BUCKET).remove([`${FOLDER}/${deleteTarget.name}`]);
-    toast(error ? "삭제에 실패했습니다." : "이미지를 삭제했습니다.", error ? "error" : "success");
+    const res = await fetch("/api/admin/storage", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths: [`${FOLDER}/${deleteTarget.name}`] }),
+    }).catch(() => null);
+    const failed = !res || !res.ok;
+    toast(failed ? "삭제에 실패했습니다." : "이미지를 삭제했습니다.", failed ? "error" : "success");
     setDeleteTarget(null);
-    if (!error) load();
+    if (!failed) load();
   }
 
   function fmtSize(b: number) {

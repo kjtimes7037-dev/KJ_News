@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 // Module-level rate limit: IP -> timestamps[]
 const rateLimitMap = new Map<string, number[]>();
@@ -83,8 +83,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
-    const { error } = await supabase.from("contact_messages").insert({
+    const dbClient = await createClient();
+    const { error } = await dbClient.from("contact_messages").insert({
       sender_name: senderName,
       sender_email: senderEmail,
       subject: subject || "",

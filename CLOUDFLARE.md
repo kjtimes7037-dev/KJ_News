@@ -1,38 +1,45 @@
-# Cloudflare Workers 배포 가이드 (kj-news)
+# Cloudflare 배포 (kj-news)
 
-OpenNext(@opennextjs/cloudflare) 기반. Vercel에서 이전.
+OpenNext(@opennextjs/cloudflare) 기반. 데이터는 D1(`DB`), 이미지는 R2(`MEDIA`, 버킷 `kj-news-media`)를 쓴다.
 
-## 1회 준비 (Cloudflare 로그인 필요)
+## 최초 준비 (Cloudflare 로그인 필요)
 ```bash
 npx wrangler login
-# (KV 네임스페이스는 첫 deploy 때 wrangler가 자동 생성)
-# 비밀값 (값은 Vercel 환경변수와 동일)
-for k in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY \
-  NEXT_PUBLIC_SITE_URL CRON_SECRET ZOHO_SMTP_HOST ZOHO_SMTP_PORT ZOHO_SMTP_USER ZOHO_SMTP_PASS \
-  NF_API_URL NF_API_KEY; do npx wrangler secret put $k; done
+npx wrangler d1 create kj-news            # 출력된 database_id를 wrangler.jsonc에 입력
+npx wrangler r2 bucket create kj-news-media
+npx wrangler d1 migrations apply kj-news --remote
+# 비밀값
+for k in AUTH_SECRET CRON_SECRET NEXT_PUBLIC_SITE_URL ZOHO_SMTP_HOST ZOHO_SMTP_PORT \
+  ZOHO_SMTP_USER ZOHO_SMTP_PASS NF_API_URL NF_API_KEY; do npx wrangler secret put $k; done
 ```
-`NEXT_PUBLIC_*`는 빌드 시점에 인라인되므로 배포 전 `.env.local`(또는 CI 환경변수)에 있어야 한다.
+`AUTH_SECRET`은 임의의 긴 문자열(예: `openssl rand -hex 32`).
 
-## 배포
+## 관리자 계정
+```bash
+ADMIN_EMAIL=아이디@kjtimes.co.kr ADMIN_PASSWORD='...' ADMIN_NAME='이름' node scripts/create-admin.mjs > admin.sql
+npx wrangler d1 execute kj-news --remote --file admin.sql
+```
+로그인 화면의 아이디는 `아이디@kjtimes.co.kr` 형태로 변환되어 조회된다.
+
+## 기존 Supabase 데이터 이전 (1회)
+```bash
+export SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=...
+node scripts/migrate-from-supabase.mjs db    ./export     # data.sql 생성(읽기 전용)
+node scripts/migrate-from-supabase.mjs media ./export     # 이미지 내려받기
+npx wrangler d1 execute kj-news --remote --file export/data.sql
+node scripts/upload-media.mjs ./export --remote           # R2 업로드
+```
+이미지 주소는 `https://www.kjtimes.co.kr/media/<경로>`로 바뀌며, `/media/*` 라우트가 R2에서 내려준다.
+
+## 배포·미리보기
 ```bash
 npm run deploy      # opennextjs-cloudflare build && deploy
-npm run preview     # 로컬 workerd 미리보기 (.dev.vars 사용)
+npm run preview     # 로컬 workerd 미리보기 (.dev.vars 사용, 로컬 D1/R2)
+npx wrangler d1 migrations apply kj-news --local   # 미리보기 전 로컬 DB 준비
 ```
 
-## 도메인 전환 (kjtimes.co.kr)
-1. Cloudflare에 존 추가 → 안내된 네임서버로 레지스트라에서 변경(현재 Vercel DNS).
-2. 기존 DNS 레코드(MX/TXT 등 메일 포함) 그대로 복제 후 전환.
-3. Workers → kj-news → Custom Domains에 kjtimes.co.kr, www 추가.
-
-## 변경 사항
-- `export const runtime = "edge"` 제거(icon/apple-icon/opengraph-image): Workers 미지원.
-- `cloudflare/worker.ts`: fetch + Cron(`0 21 * * *` UTC → `/api/cron/publish-scheduled`).
-- ISR 캐시는 KV(NEXT_INC_CACHE_KV, 자동 생성). R2로 바꾸려면 open-next.config.ts와 wrangler.jsonc 참고. Next 16 `proxy.ts`(Node 미들웨어)는 OpenNext에서 experimental.
-- 번들 gzip 약 2.97MB: 무료 플랜 한도(3MB)에 근접, 유료 플랜 권장.
-- `/api/articles/[id]/view`의 인메모리 rate-limit은 isolate별이라 효과가 약함.
-
-## 현재 상태 (2026-12-02)
-- 배포 완료, 커스텀 도메인 kjtimes.co.kr / www.kjtimes.co.kr 연결(Cloudflare 존 Active, 가비아 네임서버 변경 완료).
-- ISR 캐시는 R2(kj-news-opennext-cache). 비밀값 11개는 wrangler secret으로 등록.
-- 메일(Zoho MX/SPF/DKIM) 레코드 유지. Vercel용 A/CNAME 삭제.
-- 남은 선택: Vercel 프로젝트(kj-news, 일시정지 상태) 삭제 여부, 쓰지 않는 KV 네임스페이스 kj-news-cache 삭제.
+## 참고
+- Cron(`0 21 * * *` UTC)은 `cloudflare/worker.ts`가 `/api/cron/publish-scheduled`를 호출한다.
+- ISR 캐시는 R2(`kj-news-opennext-cache`).
+- 로그인 비밀번호 해시는 PBKDF2(WebCrypto)다. 무료 플랜의 요청당 CPU 10ms 한도에 걸리면 로그인 요청이 실패할 수 있어, 그 경우 유료 플랜(Workers Paid)이 필요하다.
+- 번들 gzip 약 2.97MB: 무료 플랜 한도(3MB)에 근접.

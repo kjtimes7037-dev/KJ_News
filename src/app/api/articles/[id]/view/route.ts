@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { parseArticleId } from "@/lib/db";
 
 interface RouteParams {
@@ -44,9 +44,9 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
 
   rateLimitMap.set(rateLimitKey, Date.now());
 
-  const supabase = await createClient();
+  const dbClient = await createClient();
 
-  const { data: article, error: articleError } = await supabase
+  const { data: article, error: articleError } = await dbClient
     .from("articles")
     .select("id")
     .eq("id", articleId)
@@ -64,7 +64,7 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "Article not found" }, { status: 404 });
   }
 
-  const { data: newCount, error } = await supabase.rpc("increment_view_count", {
+  const { data: newCount, error } = await dbClient.rpc("increment_view_count", {
     article_id_param: articleId,
   });
 

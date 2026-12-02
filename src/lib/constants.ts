@@ -1,5 +1,5 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://kj-news.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.kjtimes.co.kr";
 
 export const SITE_NAME = "광전타임즈";
 

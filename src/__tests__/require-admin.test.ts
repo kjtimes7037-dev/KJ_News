@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { User } from "@supabase/supabase-js";
+import type { AppUser as User } from "@/lib/session/types";
 
 const getUser = vi.fn();
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/lib/db/server", () => ({
   createClient: vi.fn(async () => ({ auth: { getUser } })),
 }));
 

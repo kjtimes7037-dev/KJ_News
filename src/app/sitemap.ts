@@ -1,13 +1,13 @@
 import type { MetadataRoute } from "next";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/db/server";
 import { SITE_URL } from "@/lib/constants";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
 
   const [{ data: articleRows }, { data: categoryRows }] = await Promise.all([
-    supabase.from("articles").select("id, updated_at").eq("status", "published"),
-    supabase.from("categories").select("slug"),
+    dbClient.from("articles").select("id, updated_at").eq("status", "published"),
+    dbClient.from("categories").select("slug"),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [

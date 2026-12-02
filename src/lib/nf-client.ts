@@ -1,5 +1,5 @@
 import type { NfArticle, NfRegion, NfCategory } from "@/lib/types";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 interface NfArticlesResponse {
   articles: NfArticle[];
@@ -53,8 +53,8 @@ async function getConfig(): Promise<NfConfig | null> {
   let result: NfConfig | null = null;
 
   try {
-    const supabase = await createClient();
-    const { data } = await supabase
+    const dbClient = await createClient();
+    const { data } = await dbClient
       .from("site_settings")
       .select("key, value")
       .in("key", ["nf_api_url", "nf_api_key"]);

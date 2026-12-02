@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { hasAdminHint } from "@/lib/session/hint";
 import { PRESS_INFO, SITE_URL } from "@/lib/constants";
 import type { Category } from "@/lib/types";
 
@@ -15,14 +15,9 @@ export default function Footer({ categories }: FooterProps) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getSession().then(({ data }) => {
-      setIsAdmin(!!data.session);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAdmin(!!session);
-    });
-    return () => subscription.unsubscribe();
+    // 화면 표시용 보조 쿠키로 관리자 링크 노출 여부만 판단한다(권한 검증은 서버가 한다).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsAdmin(hasAdminHint());
   }, []);
 
   return (

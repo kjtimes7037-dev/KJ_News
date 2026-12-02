@@ -1,4 +1,4 @@
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/db/server";
 import { SITE_URL, SITE_NAME } from "@/lib/constants";
 
 // Google News sitemap: published articles from the last 48 hours (max 1000).
@@ -15,10 +15,10 @@ function escapeXml(str: string): string {
 }
 
 export async function GET() {
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
   const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
 
-  const { data: rows } = await supabase
+  const { data: rows } = await dbClient
     .from("articles")
     .select("id, title, published_at")
     .eq("status", "published")

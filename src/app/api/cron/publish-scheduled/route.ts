@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/db/server";
 import { reportError } from "@/lib/observability";
 
 // Publishes due scheduled articles. Invoked by Vercel Cron (see vercel.json).
@@ -17,10 +17,10 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
   const nowIso = new Date().toISOString();
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("articles")
     .update({ status: "published" })
     .eq("status", "scheduled")

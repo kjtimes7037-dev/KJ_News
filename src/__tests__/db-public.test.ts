@@ -5,9 +5,9 @@ import {
   parseArticleId,
 } from "@/lib/db";
 import { parsePageNumber } from "@/lib/utils";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/db/server";
 
-vi.mock("@/lib/supabase/server", () => ({
+vi.mock("@/lib/db/server", () => ({
   createServiceClient: vi.fn(),
 }));
 

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const dbClient = await createClient();
+  const { data: { user } } = await dbClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userRole = user.app_metadata?.role as string | undefined;
   if (userRole !== "admin") {
@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Fall back to the stored settings (the client no longer holds the raw key).
-  const { data: rows } = await supabase
+  const { data: rows } = await dbClient
     .from("site_settings")
     .select("key, value")
     .in("key", ["nf_api_url", "nf_api_key"]);

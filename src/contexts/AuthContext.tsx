@@ -6,12 +6,9 @@ import {
   useState,
   useCallback,
   useEffect,
-  useMemo,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import type { Session, User as SupabaseUser } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/client";
 
 interface User {
   id: string;
@@ -30,70 +27,51 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function mapUser(user: SupabaseUser | null): User | null {
-  if (!user || !user.email) return null;
-  const metadata = user.user_metadata as Record<string, string | undefined> | undefined;
-  const appMetadata = user.app_metadata as Record<string, string | undefined> | undefined;
-  return {
-    id: user.id,
-    email: user.email,
-    name: metadata?.name || metadata?.full_name || user.email,
-    role: appMetadata?.role || "viewer",
-  };
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
     let mounted = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session);
-      setUser(mapUser(data.session?.user ?? null));
-      setIsLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-      setUser(mapUser(nextSession?.user ?? null));
-      setIsLoading(false);
-    });
-
+    fetch("/api/auth/session")
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .catch(() => ({ user: null }))
+      .then((json: { user: User | null }) => {
+        if (!mounted) return;
+        setUser(json.user);
+        setIsLoading(false);
+      });
     return () => {
       mounted = false;
-      subscription.unsubscribe();
     };
-  }, [supabase]);
+  }, []);
 
-  const login = useCallback(
-    async (email: string, password: string): Promise<boolean> => {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error || !data.session) return false;
-      setSession(data.session);
-      setUser(mapUser(data.session.user));
+  const login = useCallback(async (email: string, password: string): Promise<boolean> => {
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      if (!res.ok) return false;
+      const json = (await res.json()) as { user: User };
+      setUser(json.user);
       return true;
-    },
-    [supabase]
-  );
+    } catch {
+      return false;
+    }
+  }, []);
 
   const logout = useCallback(async () => {
-    await supabase.auth.signOut();
-    setSession(null);
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
     setUser(null);
     router.push("/admin/login");
-  }, [router, supabase]);
+  }, [router]);
 
   return (
     <AuthContext.Provider
-      value={{ isAuthenticated: !!session, isLoading, user, login, logout }}
+      value={{ isAuthenticated: !!user, isLoading, user, login, logout }}
     >
       {children}
     </AuthContext.Provider>

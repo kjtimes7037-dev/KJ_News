@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import type { User } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+import type { AppUser as User } from "@/lib/session/types";
+import { createClient } from "@/lib/db/server";
 
 /**
  * A user is an admin ONLY if their JWT role claim is exactly "admin".
@@ -30,10 +30,10 @@ type RequireAdminResult =
  * The role is read from app_metadata (service-role-only) — see isAdmin.
  */
 export async function requireAdmin(): Promise<RequireAdminResult> {
-  const supabase = await createClient();
+  const dbClient = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await dbClient.auth.getUser();
   if (!user) {
     return {
       ok: false,

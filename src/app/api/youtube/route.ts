@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/db/server";
 
 export async function GET() {
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
 
   // 롱폼 최신 4개
-  const { data: longVideos } = await supabase
+  const { data: longVideos } = await dbClient
     .from("youtube_videos")
     .select("*")
     .eq("is_active", true)
@@ -14,7 +14,7 @@ export async function GET() {
     .limit(4);
 
   // 숏폼 최신 5개
-  const { data: shortVideos } = await supabase
+  const { data: shortVideos } = await dbClient
     .from("youtube_videos")
     .select("*")
     .eq("is_active", true)

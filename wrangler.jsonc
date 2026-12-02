@@ -7,7 +7,16 @@
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kj-news" }],
   "r2_buckets": [
-    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "kj-news-opennext-cache" }
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "kj-news-opennext-cache" },
+    { "binding": "MEDIA", "bucket_name": "kj-news-media" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kj-news",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
   ],
   "images": { "binding": "IMAGES" },
   "routes": [

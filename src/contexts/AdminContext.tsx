@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Article, ArticleStatus, Author, Category } from "@/lib/types";
-import { createClient } from "@/lib/supabase/client";
+import { createClient } from "@/lib/db/client";
 
 /** 캐시 무효화 헬퍼 – 기사 변경 후 호출 */
 async function revalidatePages(articleId?: string) {
@@ -164,19 +164,19 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [articles, setArticles] = useState<Article[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
-  const supabase = useMemo(() => createClient(), []);
+  const dbClient = useMemo(() => createClient(), []);
 
   useEffect(() => {
     let mounted = true;
 
     async function load() {
       const [articleRes, categoryRes, authorRes] = await Promise.all([
-        supabase
+        dbClient
           .from("articles")
           .select(ARTICLE_LIST_COLUMNS)
           .order("published_at", { ascending: false }),
-        supabase.from("categories").select("*").order("id"),
-        supabase.from("authors").select("*").order("id"),
+        dbClient.from("categories").select("*").order("id"),
+        dbClient.from("authors").select("*").order("id"),
       ]);
 
       if (!mounted) return;
@@ -191,7 +191,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [supabase]);
+  }, [dbClient]);
 
   const getArticle = useCallback(
     (id: string) => articles.find((a) => a.id === id),
@@ -203,7 +203,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const fetchArticleById = useCallback(
     async (id: string): Promise<Article | null> => {
       if (!/^\d+$/.test(id)) return null;
-      const { data, error } = await supabase
+      const { data, error } = await dbClient
         .from("articles")
         .select("*, categories(*), authors(*)")
         .eq("id", Number(id))
@@ -211,7 +211,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       if (error || !data) return null;
       return mapArticle(data as unknown as DbArticle);
     },
-    [supabase]
+    [dbClient]
   );
 
   // Server-side paginated + filtered fetch for the admin article list.
@@ -219,7 +219,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     async (opts: ArticlesPageQuery): Promise<{ articles: Article[]; total: number }> => {
       const from = (opts.page - 1) * opts.perPage;
       const to = from + opts.perPage - 1;
-      let query = supabase
+      let query = dbClient
         .from("articles")
         .select("*, categories(*), authors(*)", { count: "exact" })
         .order("published_at", { ascending: false, nullsFirst: false })
@@ -237,7 +237,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         total: count || 0,
       };
     },
-    [supabase]
+    [dbClient]
   );
 
   const addArticle = useCallback(
@@ -249,7 +249,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       }
 
       const status = data.status || "draft";
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("articles")
         .insert({
           title: data.title,
@@ -284,7 +284,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       revalidatePages(mapped.id);
       return mapped;
     },
-    [authors, categories, supabase]
+    [authors, categories, dbClient]
   );
 
   const updateArticle = useCallback(
@@ -296,7 +296,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const author = authors.find((a) => a.id === data.authorId) ?? existing.author;
       const status = data.status || existing.status;
 
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("articles")
         .update({
           title: data.title,
@@ -332,7 +332,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       revalidatePages(id);
       return mapped;
     },
-    [articles, authors, categories, supabase]
+    [articles, authors, categories, dbClient]
   );
 
   const updateArticleStatus = useCallback(
@@ -340,7 +340,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       const existing = articles.find((a) => a.id === id);
       if (!existing) return;
 
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("articles")
         .update({
           status,
@@ -363,19 +363,19 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setArticles((prev) => prev.map((article) => (article.id === id ? mapped : article)));
       revalidatePages(id);
     },
-    [articles, supabase]
+    [articles, dbClient]
   );
 
   const deleteArticle = useCallback(
     async (id: string) => {
-      const { error } = await supabase.from("articles").delete().eq("id", Number(id));
+      const { error } = await dbClient.from("articles").delete().eq("id", Number(id));
       if (error) {
         return;
       }
       setArticles((prev) => prev.filter((a) => a.id !== id));
       revalidatePages(id);
     },
-    [supabase]
+    [dbClient]
   );
 
   const importArticle = useCallback(
@@ -386,7 +386,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         return null;
       }
 
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("articles")
         .insert({
           title: data.title,
@@ -416,12 +416,12 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setArticles((prev) => [mapped, ...prev]);
       return mapped;
     },
-    [authors, categories, supabase]
+    [authors, categories, dbClient]
   );
 
   const addAuthor = useCallback(
     async (name: string, role: string): Promise<Author | null> => {
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("authors")
         .insert({ name, role })
         .select()
@@ -434,12 +434,12 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setAuthors((prev) => [...prev, mapped]);
       return mapped;
     },
-    [supabase]
+    [dbClient]
   );
 
   const updateAuthor = useCallback(
     async (id: string, name: string, role: string): Promise<Author | null> => {
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("authors")
         .update({ name, role })
         .eq("id", Number(id))
@@ -458,24 +458,24 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       );
       return mapped;
     },
-    [supabase]
+    [dbClient]
   );
 
   const deleteAuthor = useCallback(
     async (id: string): Promise<boolean> => {
-      const { error } = await supabase.from("authors").delete().eq("id", Number(id));
+      const { error } = await dbClient.from("authors").delete().eq("id", Number(id));
       if (error) {
         return false;
       }
       setAuthors((prev) => prev.filter((a) => a.id !== id));
       return true;
     },
-    [supabase]
+    [dbClient]
   );
 
   const addCategory = useCallback(
     async (data: CategoryInput): Promise<Category | null> => {
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("categories")
         .insert({ name: data.name, slug: data.slug, description: data.description || "", color: data.color || "#64748b" })
         .select()
@@ -485,12 +485,12 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setCategories((prev) => [...prev, mapped]);
       return mapped;
     },
-    [supabase]
+    [dbClient]
   );
 
   const updateCategory = useCallback(
     async (id: string, data: CategoryInput): Promise<Category | null> => {
-      const { data: row, error } = await supabase
+      const { data: row, error } = await dbClient
         .from("categories")
         .update({ name: data.name, slug: data.slug, description: data.description || "", color: data.color || "#64748b" })
         .eq("id", Number(id))
@@ -502,17 +502,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setArticles((prev) => prev.map((a) => (a.category.id === id ? { ...a, category: mapped } : a)));
       return mapped;
     },
-    [supabase]
+    [dbClient]
   );
 
   const deleteCategory = useCallback(
     async (id: string): Promise<boolean> => {
-      const { error } = await supabase.from("categories").delete().eq("id", Number(id));
+      const { error } = await dbClient.from("categories").delete().eq("id", Number(id));
       if (error) return false;
       setCategories((prev) => prev.filter((c) => c.id !== id));
       return true;
     },
-    [supabase]
+    [dbClient]
   );
 
   return (

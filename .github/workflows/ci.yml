@@ -19,5 +19,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
     # Note: `next build` is intentionally NOT run here — it statically generates
-    # article pages from Supabase and needs DB env/secrets. The production build
-    # is validated by Vercel on deploy.
+    # article pages from the database (D1) and needs bindings. The production build
+    # is validated by the Cloudflare deploy.

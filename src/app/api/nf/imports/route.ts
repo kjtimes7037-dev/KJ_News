@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { revalidatePath } from "next/cache";
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const dbClient = await createClient();
+  const { data: { user } } = await dbClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userRole = user.app_metadata?.role as string | undefined;
   if (userRole !== "admin") {
@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
 
   if (nfIds) {
     const ids = nfIds.split(",").filter(Boolean);
-    const { data, error } = await supabase
+    const { data, error } = await dbClient
       .from("nf_imports")
       .select("nf_article_id, import_type, local_article_id")
       .in("nf_article_id", ids);
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ imports: data ?? [] });
   }
 
-  const { data, count, error } = await supabase
+  const { data, count, error } = await dbClient
     .from("nf_imports")
     .select("*", { count: "exact" })
     .order("imported_at", { ascending: false })
@@ -38,8 +38,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const dbClient = await createClient();
+  const { data: { user } } = await dbClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userRole = user.app_metadata?.role as string | undefined;
   if (userRole !== "admin") {
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("nf_imports")
     .insert({
       nf_article_id,
@@ -89,8 +89,8 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const dbClient = await createClient();
+  const { data: { user } } = await dbClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userRole = user.app_metadata?.role as string | undefined;
   if (userRole !== "admin") {
@@ -110,7 +110,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   // Fetch local_article_ids for deletion
-  const { data: imports, error: fetchError } = await supabase
+  const { data: imports, error: fetchError } = await dbClient
     .from("nf_imports")
     .select("nf_article_id, local_article_id")
     .in("nf_article_id", nf_article_ids);
@@ -121,7 +121,7 @@ export async function DELETE(request: NextRequest) {
 
   // Delete local articles
   if (localIds.length > 0) {
-    const { error: delArticlesErr } = await supabase
+    const { error: delArticlesErr } = await dbClient
       .from("articles")
       .delete()
       .in("id", localIds);
@@ -129,7 +129,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   // Delete import records
-  const { error: delImportsErr } = await supabase
+  const { error: delImportsErr } = await dbClient
     .from("nf_imports")
     .delete()
     .in("nf_article_id", nf_article_ids);

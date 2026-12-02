@@ -1,4 +1,4 @@
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/db/server";
 import type { Article, Category } from "./types";
 
 export function parseArticleId(id: string): number | null {
@@ -85,8 +85,8 @@ function mapArticle(row: DbArticle): Article {
 const ARTICLE_SELECT = "*, categories(*), authors(*)";
 
 export async function getPublishedArticles(limit = 20): Promise<Article[]> {
-  const supabase = await createServiceClient();
-  const { data, error } = await supabase
+  const dbClient = await createServiceClient();
+  const { data, error } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT)
     .eq("status", "published")
@@ -101,8 +101,8 @@ export async function getArticleById(id: string): Promise<Article | null> {
   const articleId = parseArticleId(id);
   if (!articleId) return null;
 
-  const supabase = await createServiceClient();
-  const { data, error } = await supabase
+  const dbClient = await createServiceClient();
+  const { data, error } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT)
     .eq("id", articleId)
@@ -114,9 +114,9 @@ export async function getArticleById(id: string): Promise<Article | null> {
 }
 
 export async function getArticlesByCategory(slug: string): Promise<Article[]> {
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
 
-  const { data: cat } = await supabase
+  const { data: cat } = await dbClient
     .from("categories")
     .select("id")
     .eq("slug", slug)
@@ -124,7 +124,7 @@ export async function getArticlesByCategory(slug: string): Promise<Article[]> {
 
   if (!cat) return [];
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT)
     .eq("category_id", cat.id)
@@ -150,9 +150,9 @@ export async function getArticlesByCategorySlugs(
     return grouped;
   }
 
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
 
-  const { data: categories, error: categoryError } = await supabase
+  const { data: categories, error: categoryError } = await dbClient
     .from("categories")
     .select("id, slug")
     .in("slug", normalizedSlugs);
@@ -163,7 +163,7 @@ export async function getArticlesByCategorySlugs(
 
   const categoryIds = categories.map((category) => category.id);
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT)
     .eq("status", "published")
@@ -190,8 +190,8 @@ export async function getArticlesByCategorySlugs(
 }
 
 export async function getMostViewedArticles(limit = 5): Promise<Article[]> {
-  const supabase = await createServiceClient();
-  const { data, error } = await supabase
+  const dbClient = await createServiceClient();
+  const { data, error } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT)
     .eq("status", "published")
@@ -207,8 +207,8 @@ export async function getRelatedArticles(article: Article, limit = 4): Promise<A
   const articleId = parseArticleId(article.id);
   if (!articleId) return [];
 
-  const supabase = await createServiceClient();
-  const { data: cat } = await supabase
+  const dbClient = await createServiceClient();
+  const { data: cat } = await dbClient
     .from("categories")
     .select("id")
     .eq("slug", article.category.slug)
@@ -216,7 +216,7 @@ export async function getRelatedArticles(article: Article, limit = 4): Promise<A
 
   if (!cat) return [];
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT)
     .eq("status", "published")
@@ -231,8 +231,8 @@ export async function getRelatedArticles(article: Article, limit = 4): Promise<A
 
 
 export async function getCategories(): Promise<Category[]> {
-  const supabase = await createServiceClient();
-  const { data, error } = await supabase
+  const dbClient = await createServiceClient();
+  const { data, error } = await dbClient
     .from("categories")
     .select("*")
     .order("id");
@@ -249,8 +249,8 @@ export async function getCategories(): Promise<Category[]> {
 
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
-  const supabase = await createServiceClient();
-  const { data, error } = await supabase
+  const dbClient = await createServiceClient();
+  const { data, error } = await dbClient
     .from("categories")
     .select("*")
     .eq("slug", slug)
@@ -268,8 +268,8 @@ export async function getCategoryBySlug(slug: string): Promise<Category | null> 
 
 
 export async function getPublishedArticleIds(): Promise<string[]> {
-  const supabase = await createServiceClient();
-  const { data } = await supabase
+  const dbClient = await createServiceClient();
+  const { data } = await dbClient
     .from("articles")
     .select("id")
     .eq("status", "published");
@@ -278,8 +278,8 @@ export async function getPublishedArticleIds(): Promise<string[]> {
 }
 
 export async function getCategorySlugs(): Promise<string[]> {
-  const supabase = await createServiceClient();
-  const { data } = await supabase.from("categories").select("slug");
+  const dbClient = await createServiceClient();
+  const { data } = await dbClient.from("categories").select("slug");
   return (data || []).map((c) => c.slug);
 }
 
@@ -287,11 +287,11 @@ export async function getPublishedArticlesPaginated(
   page: number,
   perPage: number
 ): Promise<{ articles: Article[]; total: number }> {
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
 
-  const { data, error, count } = await supabase
+  const { data, error, count } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT, { count: "exact" })
     .eq("status", "published")
@@ -310,9 +310,9 @@ export async function getArticlesByCategoryPaginated(
   page: number,
   perPage: number
 ): Promise<{ articles: Article[]; total: number }> {
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
 
-  const { data: cat } = await supabase
+  const { data: cat } = await dbClient
     .from("categories")
     .select("id")
     .eq("slug", slug)
@@ -323,7 +323,7 @@ export async function getArticlesByCategoryPaginated(
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
 
-  const { data, error, count } = await supabase
+  const { data, error, count } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT, { count: "exact" })
     .eq("category_id", cat.id)
@@ -346,14 +346,14 @@ export async function searchArticlesPaginated(
   const normalizedQuery = normalizeSearchQuery(query);
   if (!normalizedQuery) return { articles: [], total: 0 };
 
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
   const escaped = escapeLikeQuery(normalizedQuery);
   const escapedTag = escapePostgrestArrayValue(normalizedQuery);
   const q = `%${escaped}%`;
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
 
-  const { data, error, count } = await supabase
+  const { data, error, count } = await dbClient
     .from("articles")
     .select(ARTICLE_SELECT, { count: "exact" })
     .eq("status", "published")

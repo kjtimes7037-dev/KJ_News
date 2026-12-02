@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient, createServiceClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/db/server";
+import { SITE_URL } from "@/lib/constants";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MIN_IMAGE_BYTES = 5 * 1024; // 5KB 미만 = 트래킹 픽셀/아이콘
 const FETCH_TIMEOUT_MS = 15000;
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+const ownMediaPrefix = `${SITE_URL}/media/`;
 
-function isSupabaseUrl(url: string): boolean {
-  return supabaseUrl !== "" && url.startsWith(supabaseUrl);
+function isOwnMediaUrl(url: string): boolean {
+  return url.startsWith(ownMediaPrefix);
 }
 
 function getContentType(response: Response, url: string): string {
@@ -43,7 +44,7 @@ async function uploadImageUrl(
   serviceClient: Awaited<ReturnType<typeof createServiceClient>>,
 ): Promise<string> {
   const trimmedUrl = url.trim();
-  if (!trimmedUrl || isSupabaseUrl(trimmedUrl)) return url;
+  if (!trimmedUrl || isOwnMediaUrl(trimmedUrl)) return url;
 
   try {
     const response = await fetch(trimmedUrl, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
@@ -81,10 +82,10 @@ async function uploadImageUrl(
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
+  const dbClient = await createClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await dbClient.auth.getUser();
 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

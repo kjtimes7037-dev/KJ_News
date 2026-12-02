@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 import { fetchArticles, isConfigured } from "@/lib/nf-client";
 import type { NfArticle } from "@/lib/types";
 
 export async function GET(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const dbClient = await createClient();
+  const { data: { user } } = await dbClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userRole = user.app_metadata?.role as string | undefined;
   if (userRole !== "admin") {
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     const articleIds = data.articles.map((article: NfArticle) => article.id);
     let imports: Array<{ nf_article_id: string; import_type: string; local_article_id: number }> = [];
     if (articleIds.length > 0) {
-      const { data: impData } = await supabase
+      const { data: impData } = await dbClient
         .from("nf_imports")
         .select("nf_article_id, import_type, local_article_id")
         .in("nf_article_id", articleIds);

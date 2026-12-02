@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAdmin, type ArticleFormData } from "@/contexts/AdminContext";
 import { useToast } from "@/contexts/ToastContext";
-import { createClient } from "@/lib/supabase/client";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import ArticlePreview from "@/components/admin/ArticlePreview";
 import type { Article, ArticleStatus } from "@/lib/types";
@@ -20,7 +19,6 @@ export default function ArticleForm({ article }: { article?: Article }) {
   const { addArticle, updateArticle, categories, authors } = useAdmin();
   const { toast } = useToast();
   const isEdit = !!article;
-  const supabase = useMemo(() => createClient(), []);
 
   const AUTOSAVE_KEY = `article-form-${article?.id || "new"}`;
 
@@ -202,15 +200,20 @@ export default function ArticleForm({ article }: { article?: Article }) {
   }
 
   async function handleEditorImageUpload(file: File): Promise<string | null> {
-    const ext = file.name.includes(".") ? file.name.split(".").pop() : "jpg";
-    const filePath = `articles/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-    const { error } = await supabase.storage.from("press_image").upload(filePath, file);
-    if (error) {
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      const res = await fetch("/api/admin/upload", { method: "POST", body: form });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.url) {
+        toast(json?.error || "이미지 업로드에 실패했습니다.", "error");
+        return null;
+      }
+      return json.url as string;
+    } catch {
       toast("이미지 업로드에 실패했습니다.", "error");
       return null;
     }
-    const { data } = supabase.storage.from("press_image").getPublicUrl(filePath);
-    return data.publicUrl;
   }
 
   return (

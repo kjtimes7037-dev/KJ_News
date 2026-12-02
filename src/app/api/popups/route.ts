@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/db/server";
 
 export async function GET() {
-  const supabase = await createServiceClient();
+  const dbClient = await createServiceClient();
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("popups")
     .select("*")
     .eq("is_active", true)

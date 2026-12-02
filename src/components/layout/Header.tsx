@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useState, useEffect } from "react";
 import type { Category } from "@/lib/types";
 import SearchBar from "@/components/SearchBar";
-import { createClient } from "@/lib/supabase/client";
+import { hasAdminHint } from "@/lib/session/hint";
 
 function getTodayKorean() {
   // Always render the Korean (KST) date, independent of the runtime/browser
@@ -26,14 +26,9 @@ export default function Header({ categories }: { categories: Category[] }) {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getSession().then(({ data }) => {
-      setIsAdmin(!!data.session);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAdmin(!!session);
-    });
-    return () => subscription.unsubscribe();
+    // 화면 표시용 보조 쿠키로 관리자 링크 노출 여부만 판단한다(권한 검증은 서버가 한다).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsAdmin(hasAdminHint());
   }, []);
 
   return (

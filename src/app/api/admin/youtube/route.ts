@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/db/server";
 
 function extractVideoId(url: string): string | null {
   // youtube.com/watch?v=ID
@@ -15,15 +15,15 @@ function extractVideoId(url: string): string | null {
 }
 
 export async function GET() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const dbClient = await createClient();
+  const { data: { user } } = await dbClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userRole = user.app_metadata?.role as string | undefined;
   if (userRole !== "admin") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("youtube_videos")
     .select("*")
     .order("video_type")
@@ -34,8 +34,8 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const dbClient = await createClient();
+  const { data: { user } } = await dbClient.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const userRole = user.app_metadata?.role as string | undefined;
   if (userRole !== "admin") {
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     thumbnailUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await dbClient
     .from("youtube_videos")
     .insert({
       youtube_url: youtubeUrl,
