@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // 이미지 변환 횟수(무료 월 5,000건)를 아끼려고 크기 종류를 줄이고 오래 캐시한다.
+    deviceSizes: [640, 1080],
+    imageSizes: [96, 320],
+    minimumCacheTTL: 31536000,
     remotePatterns: [
       {
         protocol: "https",
@@ -26,11 +30,11 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' va.vercel-scripts.com vitals.vercel-insights.com t1.kakaocdn.net",
+              "script-src 'self' 'unsafe-inline' t1.kakaocdn.net",
               "style-src 'self' 'unsafe-inline' fonts.googleapis.com",
               "font-src 'self' fonts.gstatic.com",
               "img-src 'self' *.go.kr https: data: blob:",
-              "connect-src 'self' vitals.vercel-insights.com https://*.kakao.com",
+              "connect-src 'self' https://*.kakao.com",
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",

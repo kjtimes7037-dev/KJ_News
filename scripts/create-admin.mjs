@@ -6,14 +6,14 @@ import { webcrypto as crypto } from "node:crypto";
 const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD ?? "";
 const name = process.env.ADMIN_NAME ?? email;
-if (!email || password.length < 8) {
-  console.error("ADMIN_EMAIL, ADMIN_PASSWORD(8자 이상)가 필요합니다.");
+if (!email || password.length < 12) {
+  console.error("ADMIN_EMAIL, ADMIN_PASSWORD(12자 이상)가 필요합니다.");
   process.exit(1);
 }
 
 const b64url = (bytes) =>
   Buffer.from(bytes).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const iterations = 100_000;
+const iterations = 20_000;
 const salt = crypto.getRandomValues(new Uint8Array(16));
 const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, [
   "deriveBits",

@@ -11,7 +11,7 @@ import { formatDate, formatDateShort, hasImage, parsePageNumber } from "@/lib/ut
 import Pagination from "@/components/Pagination";
 import { SITE_URL, SITE_NAME, DEFAULT_OG_IMAGE } from "@/lib/constants";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 
 interface PageProps {

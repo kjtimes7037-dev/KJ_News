@@ -8,7 +8,6 @@ import {
   SITE_NAME,
   SITE_URL,
 } from "@/lib/constants";
-import { Analytics } from "@vercel/analytics/react";
 
 const notoSansKR = Noto_Sans_KR({
   subsets: ["latin"],
@@ -85,7 +84,6 @@ export default function RootLayout({
     <html lang="ko">
       <body className={`${notoSansKR.className} bg-gray-50 antialiased`}>
         {children}
-        <Analytics />
       </body>
     </html>
   );

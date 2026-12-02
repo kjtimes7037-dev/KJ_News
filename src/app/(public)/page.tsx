@@ -12,7 +12,7 @@ import MainNewsSection from "@/components/MainNewsSection";
 import AdBanner from "@/components/AdBanner";
 import YoutubeSection from "@/components/YoutubeSection";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata = {
   alternates: { canonical: "/" },

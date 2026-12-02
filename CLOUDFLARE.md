@@ -41,5 +41,9 @@ npx wrangler d1 migrations apply kj-news --local   # 미리보기 전 로컬 DB 
 ## 참고
 - Cron(`0 21 * * *` UTC)은 `cloudflare/worker.ts`가 `/api/cron/publish-scheduled`를 호출한다.
 - ISR 캐시는 R2(`kj-news-opennext-cache`).
-- 로그인 비밀번호 해시는 PBKDF2(WebCrypto)다. 무료 플랜의 요청당 CPU 10ms 한도에 걸리면 로그인 요청이 실패할 수 있어, 그 경우 유료 플랜(Workers Paid)이 필요하다.
+## 무료 플랜 한도 대응
+- CPU 10ms/요청: 비밀번호 해시는 PBKDF2 20,000회(≈2ms)로 낮추고, 비밀번호는 12자 이상을 요구하며, 15분 내 5회 실패 시 해시 계산 전에 차단한다(`login_attempts`).
+- 요청·D1 읽기: 공개 페이지는 300초 ISR(R2 캐시), 관리자 수정 시 `/api/revalidate`로 즉시 갱신. `/media/*`는 Cache API + 1년 immutable.
+- 이미지 변환(월 5,000건): `next.config.ts`에서 `deviceSizes`·`imageSizes`를 4종으로 줄이고 `minimumCacheTTL`을 1년으로 설정.
+- 번들: `@vercel/analytics`·`pg` 제거. 배포 크기 gzip 약 2.7MB(한도 3MB).
 - 번들 gzip 약 2.97MB: 무료 플랜 한도(3MB)에 근접.

@@ -75,7 +75,8 @@ export function payloadToUser(payload: SessionPayload): AppUser {
   };
 }
 
-const PBKDF2_ITERATIONS = 100_000;
+// 무료 플랜 CPU 한도(요청당 10ms) 안에서 끝나도록 20,000회. 긴 비밀번호(12자 이상)와 로그인 시도 제한으로 보완한다.
+const PBKDF2_ITERATIONS = 20_000;
 
 async function derive(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, [
@@ -99,7 +100,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const [scheme, iterRaw, saltRaw, hashRaw] = stored.split("$");
   if (scheme !== "pbkdf2" || !iterRaw || !saltRaw || !hashRaw) return false;
   const iterations = Number(iterRaw);
-  if (!Number.isInteger(iterations) || iterations < 1000 || iterations > 100_000) return false;
+  if (!Number.isInteger(iterations) || iterations < 1000 || iterations > 600_000) return false;
   const expected = fromBase64Url(hashRaw);
   const actual = await derive(password, fromBase64Url(saltRaw), iterations);
   if (expected.length !== actual.length) return false;
