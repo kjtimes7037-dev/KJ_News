@@ -16,7 +16,9 @@ async function makeD1(): Promise<D1Like> {
   const { DatabaseSync } = (await import("node:" + "sqlite")) as any;
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec("PRAGMA foreign_keys = ON");
-  sqlite.exec(readFileSync("migrations/0001_init.sql", "utf8"));
+  for (const f of ["0001_init", "0002_login_attempts", "0003_list_indexes"]) {
+    sqlite.exec(readFileSync(`migrations/${f}.sql`, "utf8"));
+  }
 
   const stmt = (sql: string, params: unknown[] = []): D1Statement => ({
     bind: (...values) => stmt(sql, values),

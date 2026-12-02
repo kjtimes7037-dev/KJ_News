@@ -83,12 +83,16 @@ function mapArticle(row: DbArticle): Article {
 }
 
 const ARTICLE_SELECT = "*, categories(*), authors(*)";
+// 목록용: 본문(content)은 크기가 커서 제외한다. 기사 상세만 ARTICLE_SELECT를 쓴다.
+const LIST_COLUMNS =
+  "id, title, subtitle, excerpt, category_id, author_id, published_at, thumbnail_url, view_count, tags, status, source, source_url, created_at, updated_at";
+const LIST_SELECT = `${LIST_COLUMNS}, categories(*), authors(*)`;
 
 export async function getPublishedArticles(limit = 20): Promise<Article[]> {
   const dbClient = await createServiceClient();
   const { data, error } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT)
+    .select(LIST_SELECT)
     .eq("status", "published")
     .order("published_at", { ascending: false })
     .limit(limit);
@@ -126,7 +130,7 @@ export async function getArticlesByCategory(slug: string): Promise<Article[]> {
 
   const { data, error } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT)
+    .select(LIST_SELECT)
     .eq("category_id", cat.id)
     .eq("status", "published")
     .order("published_at", { ascending: false });
@@ -165,7 +169,7 @@ export async function getArticlesByCategorySlugs(
 
   const { data, error } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT)
+    .select(LIST_SELECT)
     .eq("status", "published")
     .in("category_id", categoryIds)
     .order("published_at", { ascending: false });
@@ -193,7 +197,7 @@ export async function getMostViewedArticles(limit = 5): Promise<Article[]> {
   const dbClient = await createServiceClient();
   const { data, error } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT)
+    .select(LIST_SELECT)
     .eq("status", "published")
     .order("view_count", { ascending: false })
     .limit(limit);
@@ -218,7 +222,7 @@ export async function getRelatedArticles(article: Article, limit = 4): Promise<A
 
   const { data, error } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT)
+    .select(LIST_SELECT)
     .eq("status", "published")
     .eq("category_id", cat.id)
     .neq("id", articleId)
@@ -293,7 +297,7 @@ export async function getPublishedArticlesPaginated(
 
   const { data, error, count } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT, { count: "exact" })
+    .select(LIST_SELECT, { count: "exact" })
     .eq("status", "published")
     .order("published_at", { ascending: false })
     .range(from, to);
@@ -325,7 +329,7 @@ export async function getArticlesByCategoryPaginated(
 
   const { data, error, count } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT, { count: "exact" })
+    .select(LIST_SELECT, { count: "exact" })
     .eq("category_id", cat.id)
     .eq("status", "published")
     .order("published_at", { ascending: false })
@@ -355,7 +359,7 @@ export async function searchArticlesPaginated(
 
   const { data, error, count } = await dbClient
     .from("articles")
-    .select(ARTICLE_SELECT, { count: "exact" })
+    .select(LIST_SELECT, { count: "exact" })
     .eq("status", "published")
     .or(`title.ilike.${q},excerpt.ilike.${q},tags.cs.{"${escapedTag}"}`)
     .order("published_at", { ascending: false })
